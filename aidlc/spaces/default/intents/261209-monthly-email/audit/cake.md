@@ -125,3 +125,44 @@ Cake運用の記録。公式エンジンの承認receiptではない。日時は
 - 計画SHA-256：`9e3d4765f5d2de2241e678ed3e41a57e0bad4707995b3fbb0c4bc2c256bca4da`
 
 > 最終レビュー・検証前にGit管理対象の記録を凍結した。検証結果・Ready・Operation結果はIssue/PR/Actionsに保存する。
+
+## REOPEN
+
+- 記録日時：2026-12-09T14:40:53.471Z
+- 計画SHA-256：`9e3d4765f5d2de2241e678ed3e41a57e0bad4707995b3fbb0c4bc2c256bca4da`
+
+> # 実装・自己レビュー完了
+> 
+> - 通知設定、本人認可、JST翌月開始、月次集計、本文/HTML/二つの全件CSV、Gmail送信、月初Cron、送信台帳、安全な手動再試行、設定/運用文書を実装した。
+> - AC-01: settings DB実SQL・schema・PC/mobileの設定保存/失敗/下書き保持テストを追加。
+> - AC-02/03/04: store実SQLで有効/ON/開始月と現在所属、前月JST境界、相手PERSONALを含む画面同等の可視性、全期間の未精算と送信直前再確認を検証。
+> - AC-05: rendererで対象なし/0円/参加者不足・5002件の全件CSV・bigint月次合計・HTML/CSV入力境界を検証。
+> - AC-06: Gmail送信者/環境/secret境界・MIME・timeout・未送信/不明分類、DBclaim排他・SENT/UNKNOWN/FAILEDの再実行境界と15分復旧、Cron認証/CLIの対象制限を検証。
+> - 自己レビューでプロフィール名変更後のworkspace表示更新を確認し、従来のbootstrap再取得を維持する修正を行った。
+> - check:fast成功、対象領域の実SQL/transport/renderer/serviceと設定UIテスト成功。既存invite-cardのlint警告1件は対象外の既存箇所。
+> - ここで記録をfreezeし、commit後の別Agentレビュー・最終SHAの全体検証・CI・正式Previewへ進む。
+> - 本番Gmailの初回認可・秘密設定・実到着は手動確認として未実施。
+
+## PROGRESS
+
+- 記録日時：2026-12-09T14:40:53.749Z
+- 計画SHA-256：`9e3d4765f5d2de2241e678ed3e41a57e0bad4707995b3fbb0c4bc2c256bca4da`
+
+> # 実装・自己レビュー完了
+> 
+> - 通知設定、本人認可、JST翌月開始、月次集計、本文/HTML/二つの全件CSV、Gmail送信、月初Cron、送信台帳、安全な手動再試行、設定/運用文書を実装した。
+> - AC-01: settings DB実SQL・schema・PC/mobileの設定保存/失敗/下書き保持テストを追加。
+> - AC-02/03/04: store実SQLで有効/ON/開始月と現在所属、前月JST境界、相手PERSONALを含む画面同等の可視性、全期間の未精算と送信直前再確認を検証。
+> - AC-05: rendererで対象なし/0円/参加者不足・5002件の全件CSV・bigint月次合計・HTML/CSV入力境界を検証。
+> - AC-06: Gmail送信者/環境/secret境界・MIME・timeout・未送信/不明分類、DBclaim排他・SENT/UNKNOWN/FAILEDの再実行境界と15分復旧、Cron認証/CLIの対象制限を検証。
+> - 自己レビューでプロフィール名変更後のworkspace表示更新を確認し、従来のbootstrap再取得を維持する修正を行った。
+> - check:fast成功、対象領域の実SQL/transport/renderer/serviceと設定UIテスト成功。既存invite-cardのlint警告1件は対象外の既存箇所。
+> - ここで記録をfreezeし、commit後の別Agentレビュー・最終SHAの全体検証・CI・正式Previewへ進む。
+> - 本番Gmailの初回認可・秘密設定・実到着は手動確認として未実施。
+
+## FREEZE
+
+- 記録日時：2026-12-09T14:40:54.060Z
+- 計画SHA-256：`9e3d4765f5d2de2241e678ed3e41a57e0bad4707995b3fbb0c4bc2c256bca4da`
+
+> 最終レビュー・検証前にGit管理対象の記録を凍結した。検証結果・Ready・Operation結果はIssue/PR/Actionsに保存する。
