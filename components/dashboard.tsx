@@ -69,7 +69,7 @@ export function Dashboard({ initialData, initialTab = "home", testAuth = false }
         {selected && <AnalyticsPanel key={`analytics:${selected.workspace.id}`} workspaceId={selected.workspace.id} currentUserId={data.user.id} revision={analyticsRevision} active={tab === "analytics" && !workspaceSwitching} />}
         {tab === "settings" && <>
           <PageHeading title="設定" />
-          <PersonalSettings key={`${data.user.id}-${data.user.name}`} user={data.user} run={run} />
+          <PersonalSettings key={data.user.id} user={data.user} run={run} />
           {selected && <section className="settings-group" aria-labelledby="workspace-settings-title">
             <div className="settings-group-heading"><h2 id="workspace-settings-title">ワークスペース設定</h2><p>{selected.workspace.name}の情報・共有の配分割合・ルールを設定します。</p></div>
             <SettingsPanel key={selected.workspace.id} selected={selected} currentUserId={data.user.id} run={run} afterDelete={async () => { await refresh(); }} />

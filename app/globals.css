@@ -294,6 +294,8 @@ code { padding: .12rem .35rem; border-radius: .3rem; background: var(--surface-m
 .personal-account-email { display: grid; gap: .35rem; margin: 1rem 0; font-size: .75rem; overflow-wrap: anywhere; }
 .personal-account-email > span { color: var(--muted); font-size: .68rem; }
 .personal-settings-panel .form-error { color: var(--red); }
+.personal-settings-panel .monthly-email-toggle { display: flex; align-items: center; gap: .7rem; min-height: 44px; color: var(--ink); }
+.personal-settings-panel .monthly-email-toggle input { flex: 0 0 auto; width: 1.1rem; height: 1.1rem; margin: 0; padding: 0; accent-color: var(--ink); }
 @media (max-width: 48rem) {
   .settings-group { margin-bottom: 2rem; }
   .personal-settings-panel { padding: 0 1rem 1rem; }

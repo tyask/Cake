@@ -10,3 +10,8 @@ export const updateProfileInputSchema = z.strictObject({
   action: z.literal("updateProfile"),
   name: profileNameSchema,
 });
+
+export const updateMonthlyEmailSettingsInputSchema = z.strictObject({
+  action: z.literal("updateMonthlyEmailSettings"),
+  enabled: z.boolean(),
+});

@@ -2,7 +2,7 @@ import { db } from "../database/db";
 import { createSettlementStore } from "./settlement-store";
 import { createCategoryStore } from "./category-store";
 import { getBootstrap, requireWorkspaceMember } from "./repository";
-import { updateDisplayName } from "../auth/user-access";
+import { updateDisplayName, updateMonthlyEmailSettings } from "../auth/user-access";
 import { persistPayPayImport } from "./paypay-import";
 import { defaultRuleRecord } from "../../shared/default-rule-record";
 import type { AppUser, DefaultRule, SplitWeights } from "../../shared/types";
@@ -18,6 +18,7 @@ export function createAppStore() {
     bootstrap: getBootstrap,
     requireWorkspaceMember,
     updateDisplayName,
+    updateMonthlyEmailSettings,
     persistPayPayImport,
     async splitMembers(workspaceId: string) {
       const sql = db();

@@ -4,9 +4,13 @@ import type { AppStore } from "../stores/app-store";
 import type { AppUser } from "../../shared/types";
 import type { Action } from "./types";
 
-export async function workspacesService(store: AppStore, user: AppUser, input: Action<"updateProfile" | "createWorkspace" | "updateWorkspace" | "deleteWorkspace" | "createInvite" | "acceptInvite" | "updateWeights">) {
+export async function workspacesService(store: AppStore, user: AppUser, input: Action<"updateProfile" | "updateMonthlyEmailSettings" | "createWorkspace" | "updateWorkspace" | "deleteWorkspace" | "createInvite" | "acceptInvite" | "updateWeights">) {
   if (input.action === "updateProfile") {
     return { ok: true, user: await store.updateDisplayName(user, input.name) };
+  }
+
+  if (input.action === "updateMonthlyEmailSettings") {
+    return { ok: true, user: await store.updateMonthlyEmailSettings(user, input.enabled) };
   }
 
   if (input.action === "createWorkspace") {

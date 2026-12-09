@@ -250,6 +250,23 @@ export function useDashboardController(initialData: BootstrapMetadata, initialTa
     try {
       const result = await postAction(payload);
       savedResult = result;
+      if ((payload.action === "updateProfile" || payload.action === "updateMonthlyEmailSettings")
+        && result.user?.id === currentData.current.user.id) {
+        // Account saves are independent of the selected workspace. Apply only
+        // the field this action changed, so another account save stays current.
+        dataRevision.current += 1;
+        updateData(current => ({ ...current, user: {
+          ...current.user,
+          ...(payload.action === "updateProfile" ? { name: result.user.name }
+            : { monthlyEmailEnabled: result.user.monthlyEmailEnabled === true }),
+        } }));
+        if (payload.action === "updateMonthlyEmailSettings") {
+          if (shouldNotify()) setNotice(success);
+          return result;
+        }
+        // A display name also appears in workspace members and history. Keep
+        // the existing bootstrap refresh after acknowledging the account save.
+      }
       if (payload.action === "bulkImport" && originWorkspaceId) {
         // The import is committed even if the view changed while POST was in
         // flight, or fetching fresh workspace metadata fails afterwards.

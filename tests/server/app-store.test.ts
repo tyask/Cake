@@ -83,7 +83,7 @@ function fixture(t: TestContext, options: { forbidden?: boolean; fail?: boolean;
 
 const save = { action: "saveTransaction", workspaceId, occurredAt: "2026-10-10T00:00:00Z", merchant: "店", method: "現金", type: "PAYMENT", amountYen: 300, actorUserId: "a" };
 const cases: { input: Row; counts: number[]; transactions?: number[]; result?: Row }[] = [
-  { input: { action: "updateProfile", name: "A" }, counts: [1], result: { ok: true, user: { ...user, isAdmin: false } } },
+  { input: { action: "updateProfile", name: "A" }, counts: [1], result: { ok: true, user: { ...user, isAdmin: false, monthlyEmailEnabled: false } } },
   { input: { action: "createWorkspace", name: "QA", type: "SHARED" }, counts: [2], transactions: [0] },
   { input: { action: "updateWorkspace", workspaceId, name: "QA" }, counts: [1, 1] },
   { input: { action: "deleteWorkspace", workspaceId, confirmationName: "QA" }, counts: [1, 1] },

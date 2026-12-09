@@ -9,6 +9,8 @@ export interface AppUser {
   name: string;
   imageUrl: string | null;
   isAdmin?: boolean;
+  /** Available only on the current user's account, never on workspace members. */
+  monthlyEmailEnabled?: boolean;
 }
 
 export interface RegisteredUser extends AppUser {
