@@ -51,7 +51,7 @@ async function withDatabaseRows(rows: string[][], run: (queries: CapturedQuery[]
 test("ユーザー名保存は認証ユーザーのID・メール・有効状態で限定し、保存したプロフィールを返す", async () => {
   await withDatabaseRows([[user.id, user.email, "新しい名前", "photo.png", "f", "t"]], async queries => {
     assert.deepEqual(await updateDisplayName(user, " 新しい名前 "), {
-      id: user.id, email: user.email, name: "新しい名前", imageUrl: "photo.png", isAdmin: false,
+      id: user.id, email: user.email, name: "新しい名前", imageUrl: "photo.png", isAdmin: false, monthlyEmailEnabled: false,
     });
     assert.deepEqual(queries[0].params, ["新しい名前", user.id, user.email]);
     assert.match(queries[0].query, /WHERE id = \$2 AND email = \$3 AND is_enabled = true/);

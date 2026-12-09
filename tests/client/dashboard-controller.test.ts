@@ -114,6 +114,76 @@ test("Dashboard hookの取得・保存・切替・通知を実React/Chromiumで�
     }
   }
   try {
+    for (const action of ["updateMonthlyEmailSettings", "updateProfile"] as const) {
+      for (const first of ["account", "workspace"] as const) {
+        await scenario(`${action}中のworkspace切替は${first}応答が先でも確定した本人情報を保って完了する`, async f => {
+          const payload = action === "updateMonthlyEmailSettings"
+            ? { action, enabled: true } : { action, name: "変更後の名前" };
+          await f.page.evaluate(payload => {
+            window.operation = window.controller.run(payload, "保存しました。");
+          }, payload);
+          const post = await f.take("POST");
+          await f.page.evaluate(() => {
+            window.operation = Promise.all([window.operation, window.controller.switchWorkspace("b")]);
+          });
+          const get = await f.take();
+          assert.equal(new URL(get.request().url()).searchParams.get("workspaceId"), "b");
+          const response = { ok: true, user: { ...data().user,
+            ...(action === "updateMonthlyEmailSettings" ? { monthlyEmailEnabled: true } : { name: "変更後の名前" }),
+          } };
+          const current = action === "updateMonthlyEmailSettings"
+            ? { "data.user.monthlyEmailEnabled": true } : { "data.user.name": "変更後の名前" };
+          if (first === "account") {
+            await f.reply(post, response);
+            await expectState(f.page, { ...current, workspaceSwitching: true, loading: true });
+            await f.reply(get, metadata("b"));
+          } else {
+            await f.reply(get, metadata("b"));
+            await expectState(f.page, { "selected.workspace.id": "b", workspaceSwitching: false, loading: true });
+            await f.reply(post, response);
+          }
+          await f.page.evaluate(() => window.operation);
+          await expectState(f.page, { ...current, "selected.workspace.id": "b", workspaceSwitching: false, loading: false });
+          if (action === "updateProfile") await expectState(f.page, { "selected.members.0.name": "変更後の名前" });
+          assert.equal(f.requests.length, 0, "workspace切替と本人保存は追加の再取得を待たず完了する");
+        }, "home", metadata());
+      }
+    }
+    await scenario("通知確定後にworkspace切替GETが失敗しても本人設定を保ち切替中を解除する", async f => {
+      await f.page.evaluate(() => {
+        window.operation = window.controller.run({ action: "updateMonthlyEmailSettings", enabled: true }, "保存しました。");
+      });
+      const post = await f.take("POST");
+      await f.page.evaluate(() => {
+        window.operation = Promise.all([window.operation, window.controller.switchWorkspace("b")]);
+      });
+      const get = await f.take();
+      await f.reply(post, { ok: true, user: { ...data().user, monthlyEmailEnabled: true } });
+      await expectState(f.page, { "data.user.monthlyEmailEnabled": true });
+      await f.reply(get, { error: "切替先を取得できません" }, 503);
+      await f.page.evaluate(() => window.operation);
+      await expectState(f.page, { "selected.workspace.id": "a", "data.user.monthlyEmailEnabled": true,
+        workspaceSwitching: false, loading: false, notice: "切替先を取得できません" });
+    }, "home", metadata());
+    await scenario("通知保存前に開始した同一workspaceのタブGETは確定通知設定を巻き戻さない", async f => {
+      await f.page.evaluate(() => window.controller.openTab("analytics"));
+      const get = await f.take();
+      await f.page.evaluate(() => {
+        window.operation = window.controller.run({ action: "updateMonthlyEmailSettings", enabled: true }, "保存しました。");
+      });
+      await f.reply(await f.take("POST"), { ok: true, user: { ...data().user, monthlyEmailEnabled: true } });
+      await f.page.evaluate(() => window.operation);
+      await expectState(f.page, { "data.user.monthlyEmailEnabled": true });
+      await f.reply(get, metadata("a", "切替後の家計"));
+      await expectState(f.page, { "selected.workspace.name": "切替後の家計", "data.user.monthlyEmailEnabled": true,
+        workspaceSwitching: false, loading: false, tab: "analytics" });
+      // A later GET started after confirmation may adopt a subsequent change
+      // from another device; confirmed values are not a permanent local override.
+      await f.page.evaluate(() => { window.operation = window.controller.refresh(); });
+      await f.reply(await f.take(), { ...metadata(), user: { ...data().user, monthlyEmailEnabled: false } });
+      await f.page.evaluate(() => window.operation);
+      await expectState(f.page, { "data.user.monthlyEmailEnabled": false });
+    }, "home", metadata());
     await scenario("ホームの未取得明細を0件と偽装せず、明細保存後もサマリーの世代だけを更新する", async f => {
       await expectState(f.page, { tab: "home", selectedTransactions: null, "selected.transactions": undefined, analyticsRevision: 0 });
       assert.equal(f.requests.length, 0);

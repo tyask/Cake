@@ -34,6 +34,7 @@ export function useDashboardController(initialData: BootstrapMetadata, initialTa
   const workspaceView = useRef({ workspaceId: initialData.selected?.workspace.id, generation: 0 });
   const pendingRequests = useRef(0);
   const dataRevision = useRef(0);
+  const accountRevisions = useRef({ name: 0, monthlyEmailEnabled: 0 });
   const refreshRequest = useRef(0);
   const manualRefreshPending = useRef(false);
   // Deleted UUIDs cannot become live again. Keep acknowledgements across tab,
@@ -103,6 +104,7 @@ export function useDashboardController(initialData: BootstrapMetadata, initialTa
   async function refresh(workspaceId = workspaceView.current.workspaceId, generation = workspaceView.current.generation, scope: BootstrapScope = bootstrapScopeForTab(currentTab.current)): Promise<boolean> {
     const requestId = ++refreshRequest.current;
     const revision = dataRevision.current;
+    const accountRevision = { ...accountRevisions.current };
     const desiredWorkspaceId = workspaceView.current.workspaceId;
     const params = new URLSearchParams();
     if (workspaceId) params.set("workspaceId", workspaceId);
@@ -122,6 +124,20 @@ export function useDashboardController(initialData: BootstrapMetadata, initialTa
       let nextData: BootstrapMetadata = scope === "metadata"
         ? mergeBootstrapMetadata(currentData.current, next as BootstrapMetadata) ?? next as BootstrapMetadata
         : next as BootstrapData;
+      if (nextData.user.id === currentData.current.user.id) {
+        // Account acknowledgements must survive a GET started before the save
+        // completed, without discarding that GET's workspace selection.
+        const nameChanged = accountRevision.name !== accountRevisions.current.name;
+        const emailChanged = accountRevision.monthlyEmailEnabled !== accountRevisions.current.monthlyEmailEnabled;
+        nextData = { ...nextData, user: {
+          ...nextData.user,
+          ...(nameChanged ? { name: currentData.current.user.name } : {}),
+          ...(emailChanged ? { monthlyEmailEnabled: currentData.current.user.monthlyEmailEnabled } : {}),
+        }, selected: nameChanged && nextData.selected ? { ...nextData.selected,
+          members: nextData.selected.members.map(member => member.id === currentData.current.user.id
+            ? { ...member, name: currentData.current.user.name } : member),
+        } : nextData.selected };
+      }
       if (scope === "metadata" && nextData.selected) {
         const categoryIds = new Set(nextData.selected.categories.map(category => category.id));
         // Reload scoped datasets when another browser removed a category.
@@ -210,6 +226,7 @@ export function useDashboardController(initialData: BootstrapMetadata, initialTa
   }
 
   async function run(payload: AppActionInput, success: string, workspaceId?: string) {
+    const accountUpdate = payload.action === "updateProfile" || payload.action === "updateMonthlyEmailSettings";
     const originWorkspaceId = "workspaceId" in payload ? payload.workspaceId : selected?.workspace.id;
     const categorySnapshotGeneration = originWorkspaceId
       ? categoryDeletions.current.get(originWorkspaceId)?.categorySnapshot?.generation ?? 0 : 0;
@@ -244,12 +261,32 @@ export function useDashboardController(initialData: BootstrapMetadata, initialTa
       }
     }
     startLoading();
-    if (isCurrentView()) dataRevision.current += 1;
+    if (isCurrentView() && !accountUpdate) dataRevision.current += 1;
     if (shouldNotify()) setNotice(null);
     let savedResult: Awaited<ReturnType<typeof postAction>> | undefined;
     try {
       const result = await postAction(payload);
       savedResult = result;
+      if ((payload.action === "updateProfile" || payload.action === "updateMonthlyEmailSettings")
+        && result.user?.id === currentData.current.user.id) {
+        // Account saves are independent of the selected workspace. Apply only
+        // the field this action changed, so another account save stays current.
+        accountRevisions.current[payload.action === "updateProfile" ? "name" : "monthlyEmailEnabled"] += 1;
+        updateData(current => ({ ...current, user: {
+          ...current.user,
+          ...(payload.action === "updateProfile" ? { name: result.user.name }
+            : { monthlyEmailEnabled: result.user.monthlyEmailEnabled === true }),
+        }, selected: payload.action === "updateProfile" && current.selected ? { ...current.selected,
+          members: current.selected.members.map(member => member.id === current.user.id
+            ? { ...member, name: result.user.name } : member),
+        } : current.selected }));
+        if (payload.action === "updateMonthlyEmailSettings") {
+          if (shouldNotify()) setNotice(success);
+          return result;
+        }
+        // A display name also appears in workspace members and history. Keep
+        // the existing bootstrap refresh after acknowledging the account save.
+      }
       if (payload.action === "bulkImport" && originWorkspaceId) {
         // The import is committed even if the view changed while POST was in
         // flight, or fetching fresh workspace metadata fails afterwards.
@@ -272,7 +309,7 @@ export function useDashboardController(initialData: BootstrapMetadata, initialTa
         }
       }
       if (isCurrentView()) {
-        dataRevision.current += 1;
+        if (!accountUpdate) dataRevision.current += 1;
         setAnalyticsRevision(revision => revision + 1);
         const metadataUpdate = (payload.action === "createCategory" || payload.action === "updateCategory") && result.category
           ? { category: result.category, ancestorCategories: result.ancestorCategories }

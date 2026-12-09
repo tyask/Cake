@@ -16,6 +16,7 @@
 - [取引先ごとの費用区分・負担割合のデフォルトルール](docs/detail-design.html#client)
 - [明細ごとの負担割合に基づく清算額の計算](docs/detail-design.html#domain)
 - [清算完了と清算履歴](docs/detail-design.html#domain)
+- [前月明細・現在の未精算を毎月1日にGmailから送信する月次メール](docs/monthly-email.md)
 - [対象者・費用区分を選べる負担額のカテゴリ構成比・月別推移・前期間比較](docs/detail-design.html#analytics)
 
 操作・計算ルールやAPI・DBの仕様は[詳細設計書](docs/detail-design.html)、全体構成や画面概要は[基本設計書](docs/design.html)を参照してください。
@@ -31,6 +32,7 @@ iPhoneでのPayPay共有ショートカットとCSV貼り付けの確認方法�
 - Neon PostgreSQL 18以上（UTF8）
 - Vercel
 - OpenAI Responses API（写真からの明細入力）
+- Gmail API（月次メール、送信者専用のOAuth認可）
 
 データ取得・DBクエリログの仕様は[詳細設計書のRepository・データ取得設計](docs/detail-design.html#repository)を参照してください。
 
@@ -165,7 +167,9 @@ http://localhost:3000/api/auth/callback/google
 
 7. 発行されたClient IDとClient secretを控えます。
 
-ログインで要求する情報は基本プロフィールとメールアドレスだけです。GmailやGoogle Driveへのアクセス権限は要求しません。
+ログインで要求する情報は基本プロフィールとメールアドレスだけです。
+月次メールの送信者は、ログインとは別の送信専用OAuth clientでGmail送信だけを認可します。
+受信者のGoogleログインにGmail権限を追加する必要はありません。
 
 ### 3. 環境変数を設定
 
@@ -188,8 +192,13 @@ AUTH_URL=http://localhost:3000
 AUTH_MODE=google
 ```
 
-Productionで定期支払いを実行する場合は、Vercelの環境変数に16文字以上のランダムな `CRON_SECRET` を設定してください。
+Productionで定期支払い・月次メールを実行する場合は、Vercelの環境変数に16文字以上のランダムな `CRON_SECRET` を設定してください。
 実行条件・認証・検証方法は[詳細設計書の定期支払い](docs/detail-design.html#recurring-payments)を参照してください。
+
+月次メールは、個人設定で受信をONにした次の毎月1日午前10時ごろ（日本時間）に、登録メールアドレスへ届きます。
+前月の収支・現在の未精算を本文にまとめ、前月の全明細と未精算の全明細を二つのCSVで添付します。
+初期値はOFFです。送信元Gmailの認可と本番環境変数の設定は[月次メールの設定・運用](docs/monthly-email.md)を参照してください。
+実メールの送信はProductionのみで、Preview・Cloudでは模擬送信を使います。
 
 写真から入力する場合は、次のサーバー専用環境変数も設定します。
 
@@ -322,6 +331,7 @@ npm run lint      # ESLint
 npm test          # 回帰テスト・依存境界検査
 npm run db:setup  # 未適用のDBマイグレーションを適用
 npm run db:seed:test # テストユーザーA・Bと共有ワークスペースを登録
+npm run mail:retry -- --month YYYY-MM --user-id USER_ID # 明確に未送信の月次メールを対象限定で再実行
 ```
 
 ## PR Preview

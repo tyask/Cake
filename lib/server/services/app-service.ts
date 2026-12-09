@@ -21,6 +21,7 @@ export function createAppService(store: AppStore) {
         case "saveTransactionCategory":
           return categoriesService(store, user, input);
         case "updateProfile":
+        case "updateMonthlyEmailSettings":
         case "createWorkspace":
         case "updateWorkspace":
         case "deleteWorkspace":

@@ -361,6 +361,21 @@
               </div>
               <div class="dfd-boundary"><b>整合性境界:</b> ワークスペース行をロックして計算対象の現在値とSnapshotを比較し、履歴・対象明細との関連・settled_atを同一Transactionで保存する。transaction_idの一意制約でも二重清算を防ぐ。</div>
             </div>
+            <div class="data-flow">
+              <div class="data-flow-head"><h3>E. 月次メール</h3><small>本人の受信設定から対象取得・Gmail受付結果まで</small></div>
+              <div class="dfd-track" role="img" aria-label="個人設定を保存し、月初Cronが有効な受信者と現在の所属明細を確認してGmailへ月次メールを送り、結果を送信履歴へ記録するデータフロー">
+                <div class="dfd-node source"><strong>個人設定</strong><small>受信ON/OFF<br />本人セッション</small></div>
+                <div class="dfd-arrow"><b>→</b><small>POST /api/app<br />updateMonthlyEmailSettings</small></div>
+                <div class="dfd-node store"><strong>app_users</strong><small>受信設定・翌月の開始日<br />登録メール・利用可否</small></div>
+                <div class="dfd-arrow"><b>←</b><small>毎月1日10:00 JST<br />CRON_SECRET</small></div>
+                <div class="dfd-node process"><strong>月次メール処理</strong><small>配信月claim・現在所属<br />前月明細と全期間未精算</small></div>
+                <div class="dfd-arrow"><b>→</b><small>本文・二つのCSV<br />送信者OAuth</small></div>
+                <div class="dfd-node output"><strong>Gmail API</strong><small>登録メールへ送信<br />受付結果／結果不明</small></div>
+                <div class="dfd-arrow"><b>→</b><small>固定コード<br />provider message ID</small></div>
+                <div class="dfd-node store"><strong>monthly_email_deliveries</strong><small>利用者＋配信月を一意化<br />SENT／FAILED／UNKNOWN等</small></div>
+              </div>
+              <div class="dfd-boundary"><b>副作用境界:</b> 受信設定・利用可否・開始月・所属を送信直前に再確認する。DB確定と外部Gmail送信は単一Transactionではないため、結果不明をUNKNOWNとして再送を保留する。メール本文・CSVを履歴へ保存しない。Preview・Cloudからの実送信は拒否する。</div>
+            </div>
           </div>
         </section>
 
@@ -380,6 +395,9 @@
               <tr><td>app/api/import/history/route.ts</td><td>履歴用GETの認証・入力検証と選択workspaceの認可を配線し、形式ごと・取込者ごとの最近の履歴を返す。</td></tr>
               <tr><td>app/api/import/duplicates/route.ts</td><td>選択workspace内の外部IDを照合し、既存の金額・取引先・sourceを返す。</td></tr>
               <tr><td>app/api/recurring-payments/route.ts / run/route.ts / app/api/cron/recurring-payments/route.ts</td><td>定期設定の専用GET/POST、テスト専用の当日実行、Bearer認証付き日次Cron。動的・no-store、実行APIはmaxDuration=300。</td></tr>
+              <tr><td>app/api/cron/monthly-email/route.ts</td><td>月初の月次メールGETと、明確に未送信の失敗だけを再実行するPOST。CRON_SECRETのBearer認証、Production実送信の制限、動的・no-store。</td></tr>
+              <tr><td>lib/server/services/monthly-email.ts / lib/server/stores/monthly-email-store.ts</td><td>受信対象・配信月のclaimと送信状態の遷移、現在所属の前月明細・未精算明細の取得、利用可否・受信設定の再確認。</td></tr>
+              <tr><td>lib/server/monthly-email/report.ts / gmail.ts</td><td>画面と同じ清算計算による本文・二つのCSV生成と、送信専用OAuth認可によるGmail API送信。外部送信はDB store・純粋計算から分離する。</td></tr>
               <tr><td>app/api/auth/[...nextauth]/route.ts / auth.ts</td><td>Auth.js HandlerとGoogle / test-login Provider、JWTセッション、<code>createAuthCallbacks</code>を構成。</td></tr>
             </tbody>
           </table></div>
@@ -479,7 +497,7 @@
             <li><code>createAuthCallbacks()</code>の<code>signIn</code>で登録・有効状態を確認する。Googleログインは未登録アカウントを自動作成しない。</li>
             <li>Googleログイン時の<code>updateRegisteredProfile()</code>は画像URLだけを更新し、Cakeで保存した表示名を上書きしない。</li>
             <li><code>jwt</code> callbackでもGoogleアカウントの有効状態を再確認して内部ID・メールを保存。<code>session</code> callbackで<code>token.sub</code>を<code>session.user.id</code>へ設定。</li>
-            <li><code>getCurrentUser()</code>は毎回<code>findSessionUser(id, email)</code>でDBを照合し、現在の名前・画像・管理者権限を返す。停止/削除されたユーザーや認証モードと異なるセッションは<code>null</code>。</li>
+            <li><code>getCurrentUser()</code>は毎回<code>findSessionUser(id, email)</code>でDBを照合し、現在の名前・画像・管理者権限・本人の月次メール受信設定を返す。停止/削除されたユーザーや認証モードと異なるセッションは<code>null</code>。</li>
           </ol>
           <h3>利用者管理</h3>
           <p>初回マイグレーションで管理者を登録する。通常の有効アカウントは管理者を含め二人まで。管理者はメールを登録し、停止済みの通常ユーザーを同じ内部IDで再有効化できる。停止は取引や所属を削除せず、既存セッションからのアクセスも無効にする。</p>
@@ -515,6 +533,7 @@
             <thead><tr><th>action</th><th>主な入力・検証</th><th>更新処理・成功応答</th></tr></thead>
             <tbody>
               <tr><td><code>updateProfile</code></td><td>本人のみ。nameをtrimして1〜120文字。strict schema。</td><td>DB上の本人ID・メール・有効状態を条件に名前更新。<code>{ ok, user }</code>。</td></tr>
+              <tr><td><code>updateMonthlyEmailSettings</code></td><td>本人のみ。enabledはboolean、他人のID・任意宛先は受け付けないstrict schema。</td><td>DB上の本人ID・メール・有効状態を確認して受信ON/OFFを保存。OFF→ONでは日本時間の翌月1日を有効開始月にし、ONの同値保存では繰り延べない。</td></tr>
               <tr><td><code>createWorkspace</code></td><td>name 1〜80文字、PERSONAL/SHARED。</td><td>UUID生成、workspaceとOWNERを一括Transactionで作成。<code>{ ok, workspaceId }</code>。</td></tr>
               <tr><td><code>updateWorkspace</code> / <code>deleteWorkspace</code></td><td>workspace UUID・所属。更新はname 1〜80文字、削除はconfirmationName完全一致。</td><td>名称とupdated_at更新、または配下をCASCADE削除。<code>{ ok }</code>。</td></tr>
               <tr><td><code>createInvite</code></td><td>共有workspace・所属、Email、本人以外、参加者2人未満。</td><td>tokenのHashだけ保存、期限7日。同じworkspace/emailは再発行。<code>{ ok, invitePath }</code>。メール送信は行わない。</td></tr>
@@ -890,6 +909,15 @@
             </tbody>
           </table></div>
           <p>自動テストは外部APIをスタブして入力・応答・遅延・失敗を確認する。実APIのモデル利用権限、読取精度・時間・費用、実機のカメラ権限と起動は別途確認する。<code>dev:cloud</code>は外部サービスの秘密値を引き継がないため、実APIの検証は通常のローカルまたは対象Previewで行う。秘密値を他環境からCloudへコピーしない。</p>
+          <h3 id="monthly-email">月次メールの設定・集計・送信</h3>
+          <p>個人設定はプロフィールの入力と受信設定の保存状態を分け、受信保存で表示名の未保存入力を失わない。初期値OFF、OFF→ONの有効開始月はサーバーの日本時間で翌月1日、ON→ONでは開始月を維持し、OFFでは解除する。設定変更は本人の有効セッションとDB上のID・メール・有効状態で認可する。AppUserには本人の受信ON/OFFだけを返し、他の参加者へ受信設定を公開しない。</p>
+          <p>送信対象は有効・受信ON・開始月到来済みの利用者。現在所属する全ワークスペースについて、日本時間の前月1日00:00以上・当月1日00:00未満の全明細と、全期間の未精算共有明細を取得する。前月はPAYMENT/RECEIPT・PERSONAL/SHARED・精算済み/未精算を含め、画面と同じ可視性を維持する。未精算は登録済み未来日付も含み、既存のcalculateSettlementで計算する。個人ワークスペース・参加者不足・対象0件・送金額0円を区別し、集計日時を日本時間で示す。</p>
+          <p>一人一通の本文にワークスペース別の前月収支・件数と未精算結果を載せ、前月全明細と未精算全明細を二つのUTF-8 BOM付きCSVとして添付する。CSVはワークスペース・日時・取引先・支払方法・種別・金額・担当者・カテゴリ・個人/共有・負担割合・精算状態を含む。HTMLをescapeし、CSVの引用・数式注入対策を行う。メール生成では明細を黙って切り捨てず、MIME化後25MiBを超える場合は外部通信前に失敗とする。</p>
+          <p><code>GET /api/cron/monthly-email</code>はCRON_SECRETのBearer認証後、日本時間の1日10:00以降だけ処理する。UTC Cronは<code>0 1 1 * *</code>。通常のGoogleログインとは別の、送信者専用OAuth client・gmail.send・offline refresh tokenをサーバーのMAIL_GMAIL_CLIENT_ID/MAIL_GMAIL_CLIENT_SECRET/MAIL_GMAIL_REFRESH_TOKEN/MAIL_GMAIL_SENDERで設定する。メール内の本番HTTPSリンクはMAIL_APP_URLを使う。VERCEL_ENV=productionかつAUTH_MODEがtest以外のときだけ実送信し、Preview・Cloudでは秘密値参照と外部通信の前に拒否する。</p>
+          <p>送信履歴は利用者と配信月の複合主キー。PREPARINGで準備し、送信直前に現在の受信設定・利用可否・開始月・所属を再確認してからDISPATCHINGへ移す。Gmail受付成功はSENT、明確に未送信の失敗はFAILED、送信開始後のタイムアウト・network障害・上流5xx・受付成功応答の不正等はUNKNOWN、対象外はSKIPPEDにする。claimの排他と一意制約で並列送信・成功済み再送を抑止する。15分を超えたPREPARINGは未送信としてFAILED、DISPATCHINGはUNKNOWNへ回復する。DBと外部送信の間の障害を一度だけ送信できたと断定しない。</p>
+          <p><code>POST /api/cron/monthly-email</code>は同じBearer認証でstrict JSONのdeliveryMonth（YYYY-MM）とuserIdを受け、既存FAILEDかつretryableの記録だけを再実行する。初回作成・SENT・UNKNOWNの再送は許可しない。過去配信月も現在の受信設定・利用可否・開始月・所属を再確認し、未精算は再集計時点の値を載せる。運用入口は<code>npm run mail:retry -- --month YYYY-MM --user-id USER_ID</code>。MAIL_APP_URLは認証情報・query・fragment・root以外のパスを持たないHTTPS originとし、CRON_SECRETとともに環境から受ける。秘密値やメール本文をログへ出さない。Gmail送信の内部再試行はせず、OAuth token取得・送信はそれぞれ15秒で中断する。</p>
+          <p>月次メールのGET/POSTは非Productionまたはtest認証では404、Bearer不一致は401、query指定とJSON不正は400、POSTのJSON以外のContent-Typeは415を返す。成功応答はsent/failed/unknown/skippedの件数。failedまたはunknownがあれば503、それ以外は200で、対象外・既処理の200を送信成功と区別する。集計・準備の送信前失敗は修復後の安全な再実行対象にするが、transportのメッセージ形式不正・容量超過・実送信環境不正は同じ内容での再実行対象にしない。</p>
+          <p>送信者本人の初回認可・tokenの期限と再設定・明確に未送信の失敗だけの再実行・merge後の本番受信確認は<a href="monthly-email.md">月次メールの設定・運用</a>を参照する。通常ログインへGmail権限を追加せず、受信者のGoogle権限を使って送信しない。</p>
           <h3 id="recurring-payments">定期支払いの取得・変更・実行</h3>
           <p>設定表示時に<code>GET /api/recurring-payments?workspaceId=UUID</code>を実行し、payments、eligibleActorUserIds、日本時間のtoday、サーバー時刻のISO文字列nowを取得する。設定を既存bootstrapへ混在させず、full/metadataの通常2 SQLを維持する。現在の設定と次回予定を返し、開始日・適用月・変更予約・成功月はDTOへ含めない。</p>
           <p>ワークスペース設定では集計用カテゴリの次、デフォルトルールの前に定期支払いを配置する。追加・編集フォームと一覧に開始日の項目は設けない。</p>
@@ -1255,12 +1283,13 @@ amountYen         = abs(payer.balance)</div>
 
         <section id="database">
           <h2>10. データベース物理設計</h2>
-          <p class="lead">PostgreSQL 18以上・UTF8を使用する。UUID生成にpgcrypto、日時にtimestamptz、金額・重みにinteger、保存割合と清算SnapshotにJSONBを使用する。現行スキーマは001〜026の順次適用後を指す。</p>
+          <p class="lead">PostgreSQL 18以上・UTF8を使用する。UUID生成にpgcrypto、日時にtimestamptz、金額・重みにinteger、保存割合と清算SnapshotにJSONBを使用する。現行スキーマは001〜029の順次適用後を指す。</p>
           <div class="table-wrap"><table>
             <thead><tr><th>テーブル</th><th>主キー</th><th>主要列・制約・Index</th><th>参照・削除</th></tr></thead>
             <tbody>
-              <tr><td><code>app_users</code></td><td>text id</td><td>email UNIQUE/trim小文字、name必須、画像nullable、is_admin/is_enabled NOT NULL DEFAULT false。</td><td>owner、member、actor、履歴・監査から参照。利用停止は削除しない。</td></tr>
+              <tr><td><code>app_users</code></td><td>text id</td><td>email UNIQUE/trim小文字、name必須、画像nullable、is_admin/is_enabled NOT NULL DEFAULT false。monthly_email_enabledはNOT NULL DEFAULT false、monthly_email_start_monthは有効開始月の1日を表すdate。</td><td>owner、member、actor、履歴・監査から参照。利用停止は削除しない。</td></tr>
               <tr><td><code>app_user_access_guard</code></td><td>boolean singleton</td><td>singletonはtrueのみ、revision bigint。利用者上限の並行変更を直列化。</td><td>通常ユーザーの有効化時等にTriggerがrevisionを更新。</td></tr>
+              <tr><td><code>monthly_email_deliveries</code></td><td>(user_id, delivery_month)</td><td>delivery_monthは配信月1日のdate。statusはPREPARING/DISPATCHING/SENT/FAILED/UNKNOWN/SKIPPED、claim_idはuuid。attempts・retryable・固定error_code・provider_message_id・claimed_at・updated_atを保持する。</td><td>app_usersを参照。メール本文・添付CSVは永続保存しない。</td></tr>
               <tr><td><code>workspaces</code></td><td>uuid id</td><td>name 1〜80、type PERSONAL/SHARED、owner FK、created_at/updated_at。</td><td>workspace配下は削除時CASCADE。</td></tr>
               <tr><td><code>workspace_members</code></td><td>(workspace_id, user_id)</td><td>role OWNER/MEMBER、weight &gt;= 0、joined_at。PERSONAL最大1人・SHARED最大2人。</td><td>workspace/user削除時CASCADE。</td></tr>
               <tr><td><code>invitations</code></td><td>uuid id</td><td>token_hash UNIQUE、(workspace,email) UNIQUE、status Enum、期限・inviter。</td><td>workspace削除時CASCADE。</td></tr>
@@ -1341,6 +1370,8 @@ amountYen         = abs(payer.balance)</div>
               <tr><td>025_private_recurring_payments.sql</td><td>定期支払いの個人設定を担当者本人に限定し、手動実行の生成直前にも再認可する。</td></tr>
               <tr><td>026_private_imports.sql</td><td>取込全体の個人担当者を同じTransactionで検証し、非公開外部IDとの衝突を固定エラーで拒否する。</td></tr>
               <tr><td>027_workspace_personal_visibility.sql</td><td>カテゴリ削除の確定応答に、参照解除した全参加者の個人明細を含める。共有・個人明細を参照できる画面へ最新カテゴリ状態を反映し、個人明細の更新権限は変更しない。過去migrationと既存関数の署名は維持する。</td></tr>
+              <tr><td>028_monthly_email.sql</td><td>app_usersへ初期OFFの月次メール受信設定と有効開始月を追加する。既存のログイン・プロフィール・明細・清算情報を保持する。</td></tr>
+              <tr><td>029_monthly_email_deliveries.sql</td><td>月次メールの利用者・配信月ごとの送信履歴と排他用claim・状態・固定エラー・受付message IDを追加する。過去migrationと業務明細は変更しない。</td></tr>
             </tbody>
           </table></div>
           <p>019のSTORED生成列追加は<code>transactions</code>の<code>ACCESS EXCLUSIVE</code>ロックと全テーブル・Indexの書換えを伴い、適用中の明細参照・更新は待機する。現在のデータ規模では関数・生成列・Index・既存行の計算を単一の原子的なmigrationで確定する。アプリ側でUPDATEして補完する方式は使わず、既存の金額・カテゴリ・確認状態・revision・監査列を変更しない。旧版アプリも生成列を指定せずに保存できる。</p>
@@ -1443,6 +1474,7 @@ BootstrapData extends BootstrapMetadata
             <thead><tr><th>テストファイル群</th><th>主な検証</th></tr></thead>
             <tbody>
               <tr><td>tests/architecture/</td><td>実ソースの配置・依存方向・推移的なDB到達を検査し、境界違反のfixtureで検出規則を確認する。</td></tr>
+              <tr><td>tests/server/monthly-email-*.test.ts / tests/client/monthly-email-settings.test.ts</td><td>本人だけの受信保存・初期OFFと次月開始・同値ONの維持・プロフィール入力保持、前月/年越し/JST境界・全期間未精算・現在所属の閲覧範囲、HTML/CSV/MIMEの安全な生成、Production限定・OAuth/送信の失敗分類、並列claim・成功済み/結果不明の再送拒否と明確な未送信だけの再実行を模擬送信・PGlite・ブラウザで確認する。実Gmail認可とメール到着は別途確認する。</td></tr>
               <tr><td>tests/shared/photo-transaction.test.ts<br />tests/server/photo-transaction.test.ts / photo-transaction-handler.test.ts</td><td>nullable項目と共通制約、日付・時刻・金額・文字数、認証・所属、multipart容量・形式と署名、画像解析前の拒否、構造化応答・上流失敗・タイムアウト・中断、キー未設定、カテゴリ候補失敗時の抽出保持をスタブで確認する。写真と秘密情報の非保存・安全なエラー応答を含め、実APIの精度・費用評価とは区別する。</td></tr>
               <tr><td>tests/client/photo-transaction.test.ts</td><td>PC/mobileでカメラ操作のcaptureと形式指定、画像縮小・multipart送信、読めた項目の補完と不明項目の保持、日付・時刻の部分読取、カテゴリ手動選択・解除の保護と再撮影時の自動候補更新、解析中の入力固定、失敗後の再試行、閉じる・workspace切替後の旧応答破棄、確認後の保存payloadをローカルChromiumで確認する。実機でのカメラ起動とは区別する。</td></tr>
               <tr><td>tests/shared/paypay.test.ts / tests/shared/paypay-id.test.ts / tests/shared/import-duplicates.test.ts / tests/server/paypay-import.test.ts</td><td>支払い抽出、JST日時・外部ID・先頭ゼロ、旧ID正規化、行/既存重複・内容衝突、保存順、Transactionと実挿入件数。</td></tr>

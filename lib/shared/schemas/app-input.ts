@@ -5,7 +5,7 @@ import {
 } from "./domain-schemas";
 import { MAX_PAYPAY_EXTERNAL_ID_LENGTH } from "../paypay-id";
 import { transactionMemoInputSchema, transactionMemoSchema } from "./transaction-memo";
-import { updateProfileInputSchema } from "./user-profile";
+import { updateMonthlyEmailSettingsInputSchema, updateProfileInputSchema } from "./user-profile";
 import { archiveCategoryInputSchema, categoryIdSchema, createCategoryInputSchema, deleteCategoryInputSchema, moveCategoryInputSchema, saveTransactionCategoryInputSchema, updateCategoryInputSchema } from "./category-input";
 
 const workspaceShape = { workspaceId: workspaceIdSchema };
@@ -30,6 +30,7 @@ export const payPayImportItemSchema = z.object(transactionFields).omit({ type: t
 // Keep the existing strip/strict policy of each action. Do not strictify the app API.
 export const appActionInputSchema = z.discriminatedUnion("action", [
   updateProfileInputSchema,
+  updateMonthlyEmailSettingsInputSchema,
   z.object({ action: z.literal("createWorkspace"), name: workspaceNameSchema, type: workspaceTypeSchema }),
   z.object({ action: z.literal("updateWorkspace"), ...workspaceShape, name: workspaceNameSchema }),
   z.object({ action: z.literal("deleteWorkspace"), ...workspaceShape, confirmationName: z.string() }),

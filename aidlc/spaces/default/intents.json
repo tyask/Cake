@@ -126,6 +126,15 @@
         "codex/dependency-security-update"
       ],
       "recordDir": "aidlc/spaces/default/intents/261120-dependency-security-update"
+    },
+    {
+      "id": "261209-monthly-email",
+      "issue": 182,
+      "branch": "codex/monthly-email",
+      "branches": [
+        "codex/monthly-email"
+      ],
+      "recordDir": "aidlc/spaces/default/intents/261209-monthly-email"
     }
   ]
 }

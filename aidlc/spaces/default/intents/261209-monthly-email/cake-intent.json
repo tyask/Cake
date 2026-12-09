@@ -1,0 +1,111 @@
+{
+  "protocol": "cake-intent/v1",
+  "id": "261209-monthly-email",
+  "repository": "tyask/Cake",
+  "issue": 182,
+  "issueUrl": "https://github.com/tyask/Cake/issues/182",
+  "branch": "codex/monthly-email",
+  "branches": [
+    "codex/monthly-email"
+  ],
+  "recordDir": "aidlc/spaces/default/intents/261209-monthly-email",
+  "phase": "Construction",
+  "status": "frozen",
+  "planHash": "9e3d4765f5d2de2241e678ed3e41a57e0bad4707995b3fbb0c4bc2c256bca4da",
+  "approval": {
+    "actor": "このチャットの利用者",
+    "reply": "OKです\n",
+    "recordedAt": "2026-12-09T14:32:21.402Z",
+    "planHash": "9e3d4765f5d2de2241e678ed3e41a57e0bad4707995b3fbb0c4bc2c256bca4da",
+    "planFile": "plans/9e3d4765f5d2de2241e678ed3e41a57e0bad4707995b3fbb0c4bc2c256bca4da.md"
+  },
+  "frozen": true,
+  "createdAt": "2026-12-09T14:31:23.915Z",
+  "updatedAt": "2026-12-09T14:55:58.885Z",
+  "events": [
+    {
+      "action": "CREATED",
+      "recordedAt": "2026-12-09T14:31:23.915Z",
+      "note": "Issueに対応する計画を記録した。承認は別途記録する。",
+      "planHash": "9e3d4765f5d2de2241e678ed3e41a57e0bad4707995b3fbb0c4bc2c256bca4da"
+    },
+    {
+      "action": "APPROVE",
+      "recordedAt": "2026-12-09T14:32:21.402Z",
+      "note": "承認者：このチャットの利用者\n承認の記録日時：2026-12-09T14:32:21.402Z\n承認対象本文：[plans/9e3d4765f5d2de2241e678ed3e41a57e0bad4707995b3fbb0c4bc2c256bca4da.md](../plans/9e3d4765f5d2de2241e678ed3e41a57e0bad4707995b3fbb0c4bc2c256bca4da.md)\n利用者の実際の回答：\nOKです",
+      "planHash": "9e3d4765f5d2de2241e678ed3e41a57e0bad4707995b3fbb0c4bc2c256bca4da"
+    },
+    {
+      "action": "PROGRESS",
+      "recordedAt": "2026-12-09T14:32:21.703Z",
+      "note": "# 保存済みIssue本文の承認\n\n- Issue: https://github.com/tyask/Cake/issues/182\n- 承認者: このチャットの利用者\n- 実際の承認発言: OKです。Issue #182の内容で実装を進めてください。\n- 記録日時: 2026-12-09T14:32:21.080746+00:00\n- 保存後の本文提示と、その後の上記承認発言を照合済み。\n\n## 承認対象本文\n\n## 目的・背景\n\nCakeで、毎月1日に前月の明細と現在の未精算をメールで確認できるようにする。\n独自ドメインは取得せず、既存のGmailアドレスから送信する。\n利用者がメール受信を有効にするかを個人設定で選べるようにする。\n\n## 対象範囲・対象外\n\n- 毎月1日午前10時ごろ（日本時間）に送信する。既存の定期支払い処理（午前9時）の後に動かす。\n- 通知設定のDB/API/UI、月次集計、メール生成・Gmail送信、Cron・送信履歴、設計書・設定手順を対象とする。\n- 本文にワークスペースごとの収支・明細件数・精算額を掲載する。\n- 前月の全明細と現在の未精算明細を、それぞれCSVで添付する。\n- CSVの列は、ワークスペース・日時・取引先・支払方法・種別・金額・担当者・カテゴリ・個人／共有・負担割合・精算状態とする。\n- 既存の精算計算と精算完了の仕様は維持する。\n- 送信元Gmailは未指定。本番送信開始前に、送信元の指定・送信者本人による初回のGoogle認可・本番設定が必要。\n- 開発中はテスト用の送信処理で検証する。merge後に本番設定と実メールの到着を確認する。\n\nメール本文案（金額は架空）：\n\n> **件名：【Cake】2026年12月の明細と現在の未精算**\n>\n> 12月の明細と、現在の未精算をお知らせします。  \n> 集計日時：2027年1月1日 10:00（日本時間）\n>\n> **ふたりの家計 — 12月の収支**  \n> 支出：120,000円  \n> 収入：10,000円  \n> 収支：−110,000円\n>\n> **現在の未精算：8件**  \n> BさんからAさんへ **12,500円**\n>\n> 全明細は添付CSVで確認できます。  \n> ［Cakeを開く］\n>\n> 配信のON/OFFは、Cakeの「個人設定」で変更できます。\n\n## 受入条件\n\n- [ ] AC-01: 「個人設定」に月次メールのON/OFFを追加する。初期値はOFFで、本人の設定だけを変更できる。ONにすると次の毎月1日から届く。\n- [ ] AC-02: 登録メールアドレスへ、利用者ごとに月1通送信する。所属するワークスペースを名前別にまとめ、Cake画面と同じ閲覧範囲を対象にする。利用停止中・通知OFFの人は対象外とする。\n- [ ] AC-03: 日本時間の前月1日から月末までを集計する。個人・共有、支払・収入、精算済み・未精算を含める。\n- [ ] AC-04: 全期間の未精算共有明細から、画面と同じ計算で「誰が誰にいくら払うか」を表示する。対象なし・送金額0円・参加者不足を区別し、集計日時も記載する。\n- [ ] AC-05: 本文に収支・明細件数・精算額を載せ、前月の全明細と現在の未精算明細を、それぞれCSVで添付する。0件の場合も明記する。\n- [ ] AC-06: Gmail APIで、指定した1つのGmailから送信する。送信履歴と排他制御で重複を抑える。送信結果が不明な場合は自動再送を保留し、明確に未送信の失敗は運用で再実行できるようにする。\n\n実装・検証計画：\n\n1. 通知設定のDB/API/UIを実装する。\n2. 月次集計、メール生成・Gmail送信を実装する。\n3. Cron・送信履歴を実装し、設計書・設定手順へ反映する。\n4. 月境界・年越し、閲覧権限、ON/OFF、並列実行、送信失敗、CSV生成をテストする。\n5. 自己レビュー・別Agentレビュー、最終SHAの所定のローカル検証・CI、PC・スマホのCloud／正式Preview検証を行い、条件を満たしたらPRをReadyにする。\n6. merge後に本番設定と実メールの到着を確認する。\n\n## 関連記録\n\n- 承認済み計画: このチャットで提示した月次メールの開発計画。提示後の利用者の回答「OKです」で計画承認を確認済み。\n- Intent: Issue本文の承認後に作成し、計画と両方の承認証拠を記録する。\n- PR: 未作成。\n- 参照: [基本設計](https://github.com/tyask/Cake/blob/main/docs/design.html)、[詳細設計](https://github.com/tyask/Cake/blob/main/docs/detail-design.html)、[AI-DLC開発フロー](https://github.com/tyask/Cake/blob/main/docs/aidlc-workflow.md)。\n\n## 進捗\n\n- 状況: 実行中。\n- 現在の工程: 調査・開発計画の提示と計画承認まで完了。Issue本文の確認段階。\n- 次の作業: 保存済みのIssue本文とURLをチャットに提示し、Issue本文の承認後に専用branch/worktree・Intentを作成して実装を開始する。\n- 未着手: 実装・テスト・レビュー・PR作成。\n- 前提: 本番送信開始には送信元Gmailの指定・本人のGoogle認可・本番設定が必要。\n",
+      "planHash": "9e3d4765f5d2de2241e678ed3e41a57e0bad4707995b3fbb0c4bc2c256bca4da"
+    },
+    {
+      "action": "PROGRESS",
+      "recordedAt": "2026-12-09T14:32:21.950Z",
+      "note": "# 実装方針\n\n- 工程: Initialization/Ideation/Inceptionは既存調査と承認済み計画を利用し、Construction（実装・テスト・レビュー・CI・正式Preview）とOperation（merge後確認）へ進む。機能追加のため検証工程は省略しない。\n- 設定は本人の受信ON/OFF、初期OFF、有効開始はONにした翌日本暦月。\n- 送信は毎月1日10時ごろ、現在所属の閲覧範囲を一つのDBスナップショットで集計。\n- Gmail APIの外部副作用とDBは原子的に確定できないため、DISPATCHING後の応答不明はUNKNOWN、明確な未送信だけFAILEDで再実行可能にする。\n- 結果履歴にメール本文や添付を保存せず、送信者の資格情報はProductionにのみ設定。\n- 本番送信者の指定・初回Google認可・実メール到着は未実施の手動運用確認としてPRへ引き継ぐ。\n",
+      "planHash": "9e3d4765f5d2de2241e678ed3e41a57e0bad4707995b3fbb0c4bc2c256bca4da"
+    },
+    {
+      "action": "FREEZE",
+      "recordedAt": "2026-12-09T14:40:35.242Z",
+      "note": "最終レビュー・検証前にGit管理対象の記録を凍結した。検証結果・Ready・Operation結果はIssue/PR/Actionsに保存する。",
+      "planHash": "9e3d4765f5d2de2241e678ed3e41a57e0bad4707995b3fbb0c4bc2c256bca4da"
+    },
+    {
+      "action": "REOPEN",
+      "recordedAt": "2026-12-09T14:40:53.471Z",
+      "note": "# 実装・自己レビュー完了\n\n- 通知設定、本人認可、JST翌月開始、月次集計、本文/HTML/二つの全件CSV、Gmail送信、月初Cron、送信台帳、安全な手動再試行、設定/運用文書を実装した。\n- AC-01: settings DB実SQL・schema・PC/mobileの設定保存/失敗/下書き保持テストを追加。\n- AC-02/03/04: store実SQLで有効/ON/開始月と現在所属、前月JST境界、相手PERSONALを含む画面同等の可視性、全期間の未精算と送信直前再確認を検証。\n- AC-05: rendererで対象なし/0円/参加者不足・5002件の全件CSV・bigint月次合計・HTML/CSV入力境界を検証。\n- AC-06: Gmail送信者/環境/secret境界・MIME・timeout・未送信/不明分類、DBclaim排他・SENT/UNKNOWN/FAILEDの再実行境界と15分復旧、Cron認証/CLIの対象制限を検証。\n- 自己レビューでプロフィール名変更後のworkspace表示更新を確認し、従来のbootstrap再取得を維持する修正を行った。\n- check:fast成功、対象領域の実SQL/transport/renderer/serviceと設定UIテスト成功。既存invite-cardのlint警告1件は対象外の既存箇所。\n- ここで記録をfreezeし、commit後の別Agentレビュー・最終SHAの全体検証・CI・正式Previewへ進む。\n- 本番Gmailの初回認可・秘密設定・実到着は手動確認として未実施。\n",
+      "planHash": "9e3d4765f5d2de2241e678ed3e41a57e0bad4707995b3fbb0c4bc2c256bca4da"
+    },
+    {
+      "action": "PROGRESS",
+      "recordedAt": "2026-12-09T14:40:53.749Z",
+      "note": "# 実装・自己レビュー完了\n\n- 通知設定、本人認可、JST翌月開始、月次集計、本文/HTML/二つの全件CSV、Gmail送信、月初Cron、送信台帳、安全な手動再試行、設定/運用文書を実装した。\n- AC-01: settings DB実SQL・schema・PC/mobileの設定保存/失敗/下書き保持テストを追加。\n- AC-02/03/04: store実SQLで有効/ON/開始月と現在所属、前月JST境界、相手PERSONALを含む画面同等の可視性、全期間の未精算と送信直前再確認を検証。\n- AC-05: rendererで対象なし/0円/参加者不足・5002件の全件CSV・bigint月次合計・HTML/CSV入力境界を検証。\n- AC-06: Gmail送信者/環境/secret境界・MIME・timeout・未送信/不明分類、DBclaim排他・SENT/UNKNOWN/FAILEDの再実行境界と15分復旧、Cron認証/CLIの対象制限を検証。\n- 自己レビューでプロフィール名変更後のworkspace表示更新を確認し、従来のbootstrap再取得を維持する修正を行った。\n- check:fast成功、対象領域の実SQL/transport/renderer/serviceと設定UIテスト成功。既存invite-cardのlint警告1件は対象外の既存箇所。\n- ここで記録をfreezeし、commit後の別Agentレビュー・最終SHAの全体検証・CI・正式Previewへ進む。\n- 本番Gmailの初回認可・秘密設定・実到着は手動確認として未実施。\n",
+      "planHash": "9e3d4765f5d2de2241e678ed3e41a57e0bad4707995b3fbb0c4bc2c256bca4da"
+    },
+    {
+      "action": "FREEZE",
+      "recordedAt": "2026-12-09T14:40:54.060Z",
+      "note": "最終レビュー・検証前にGit管理対象の記録を凍結した。検証結果・Ready・Operation結果はIssue/PR/Actionsに保存する。",
+      "planHash": "9e3d4765f5d2de2241e678ed3e41a57e0bad4707995b3fbb0c4bc2c256bca4da"
+    },
+    {
+      "action": "REOPEN",
+      "recordedAt": "2026-12-09T14:44:42.048Z",
+      "note": "# 別Agentレビューへの対応\n\n- 旧形式の使用停止カテゴリも既存画面では名前を表示できるため、メールのカテゴリmapも使用停止行を含めて取得する。実DB回帰を追加する。\n- 通知/プロフィールの保存応答でdataRevisionを進めると、同時に始まったworkspace切替のGETが破棄されworkspaceSwitchingが解除されない。本人設定の巻戻しを防ぎつつworkspace取得の採用/再取得と整合するよう修正し、応答順序の回帰テストを追加する。\n- 目的/範囲/受入条件は変更せず、承認済み要件を満たすための修正として扱う。新HEADで再レビュー・最終検証を行う。\n",
+      "planHash": "9e3d4765f5d2de2241e678ed3e41a57e0bad4707995b3fbb0c4bc2c256bca4da"
+    },
+    {
+      "action": "PROGRESS",
+      "recordedAt": "2026-12-09T14:48:02.964Z",
+      "note": "レビュー指摘2件への修正と自己レビューを完了した。\n- P2: 旧使用停止カテゴリも画面と同じカテゴリパス名を取得するよう変更し、全migrationを適用したPGliteで回帰を追加。実SQL9tests成功。\n- P2: 本人設定の確定世代をworkspaceのdataRevisionから分離し、古いGETの本人項目だけ維持しながらworkspace切替を完了する。通知/名前のPOSTと切替GETの応答順序、GET失敗、後発更新の採用を含む58tests成功。\n- 指摘は2件とも採用・修正済み。不採用0件。新しい完全SHAで再レビューを行い、全体最終検証へ進む。\n",
+      "planHash": "9e3d4765f5d2de2241e678ed3e41a57e0bad4707995b3fbb0c4bc2c256bca4da"
+    },
+    {
+      "action": "FREEZE",
+      "recordedAt": "2026-12-09T14:48:03.237Z",
+      "note": "最終レビュー・検証前にGit管理対象の記録を凍結した。検証結果・Ready・Operation結果はIssue/PR/Actionsに保存する。",
+      "planHash": "9e3d4765f5d2de2241e678ed3e41a57e0bad4707995b3fbb0c4bc2c256bca4da"
+    },
+    {
+      "action": "REOPEN",
+      "recordedAt": "2026-12-09T14:54:49.761Z",
+      "note": "最終全体検証で既存Preview DB安全性テスト2件のmigration件数固定値27が、新規028/029追加と不一致になった。\n- 実行対象一覧が空でないことと全migrationのidentity/履歴の同一Transaction検証を維持し、実DB検証の適用件数を現在のmigration一覧と照合する。\n- 製品コード・要件・受入条件は不変。テスト修正後に新SHAで再レビュー・所定の全体検証を再実施する。\n",
+      "planHash": "9e3d4765f5d2de2241e678ed3e41a57e0bad4707995b3fbb0c4bc2c256bca4da"
+    },
+    {
+      "action": "PROGRESS",
+      "recordedAt": "2026-12-09T14:55:58.628Z",
+      "note": "最終全体検証で既存Preview DB安全性テスト2件のmigration件数固定値27が、新規028/029追加と不一致になった。\n- 実行対象一覧が空でないことと全migrationのidentity/履歴の同一Transaction検証を維持し、実DB検証の適用件数を現在のmigration一覧と照合する。\n- 製品コード・要件・受入条件は不変。テスト修正後に新SHAで再レビュー・所定の全体検証を再実施する。\n",
+      "planHash": "9e3d4765f5d2de2241e678ed3e41a57e0bad4707995b3fbb0c4bc2c256bca4da"
+    },
+    {
+      "action": "FREEZE",
+      "recordedAt": "2026-12-09T14:55:58.885Z",
+      "note": "最終レビュー・検証前にGit管理対象の記録を凍結した。検証結果・Ready・Operation結果はIssue/PR/Actionsに保存する。",
+      "planHash": "9e3d4765f5d2de2241e678ed3e41a57e0bad4707995b3fbb0c4bc2c256bca4da"
+    }
+  ]
+}

@@ -110,6 +110,7 @@ test("全actionの入力を判別し、各actionに必要なpayloadがなけれ�
   const rule = { workspaceId, merchantContains: "スーパー", expenseClass: "SHARED" as const };
   const inputs = {
     updateProfile: { action: "updateProfile", name: "名前" },
+    updateMonthlyEmailSettings: { action: "updateMonthlyEmailSettings", enabled: true },
     createWorkspace: { action: "createWorkspace", name: "家計", type: "SHARED" },
     updateWorkspace: { action: "updateWorkspace", workspaceId, name: "家計" },
     deleteWorkspace: { action: "deleteWorkspace", workspaceId, confirmationName: "家計" },

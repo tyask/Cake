@@ -4,7 +4,7 @@ import { db } from "../database/db";
 import { isTestAuthEnabled } from "./auth-mode";
 import { QA_TEST_USERS } from "../../shared/test-users";
 import { activeTestUsers, canUseAdministratorRole, isKnownTestIdentity } from "./test-fixture-context";
-import { profileNameSchema } from "../../shared/schemas/user-profile";
+import { profileNameSchema, updateMonthlyEmailSettingsInputSchema } from "../../shared/schemas/user-profile";
 import type { AppUser, RegisteredUser } from "../../shared/types";
 import { UserAccessError } from "../errors";
 export { UserAccessError } from "../errors";
@@ -43,7 +43,9 @@ export async function findSessionUser(id: string, email: string): Promise<Regist
     WHERE id = ${id} AND email = ${normalized} AND is_enabled = true
     LIMIT 1
   `;
-  return rows[0] ? registeredUser(rows[0]) : null;
+  return rows[0] ? {
+    ...registeredUser(rows[0]), monthlyEmailEnabled: rows[0].monthly_email_enabled === true,
+  } : null;
 }
 
 export async function updateRegisteredProfile(user: AppUser): Promise<boolean> {
@@ -70,7 +72,30 @@ export async function updateDisplayName(user: AppUser, name: string): Promise<Ap
   const saved = registeredUser(rows[0]);
   return {
     id: saved.id, email: saved.email, name: saved.name, imageUrl: saved.imageUrl,
-    isAdmin: canUseAdministratorRole(saved),
+    isAdmin: canUseAdministratorRole(saved), monthlyEmailEnabled: rows[0].monthly_email_enabled === true,
+  };
+}
+
+export async function updateMonthlyEmailSettings(user: AppUser, enabled: boolean): Promise<AppUser> {
+  updateMonthlyEmailSettingsInputSchema.parse({ action: "updateMonthlyEmailSettings", enabled });
+  const email = normalizeEmail(user.email);
+  if (!email) throw new UserAccessError("ユーザー情報を確認できません。", 401);
+  const rows = await db()`
+    UPDATE app_users SET
+      monthly_email_start_month = CASE
+        WHEN NOT ${enabled}::boolean THEN NULL
+        WHEN monthly_email_enabled THEN monthly_email_start_month
+        ELSE (date_trunc('month', now() AT TIME ZONE 'Asia/Tokyo') + INTERVAL '1 month')::date
+      END,
+      monthly_email_enabled = ${enabled}, updated_at = now()
+    WHERE id = ${user.id} AND email = ${email} AND is_enabled = true
+    RETURNING *
+  `;
+  if (!rows[0]) throw new UserAccessError("ユーザー情報を確認できません。", 401);
+  const saved = registeredUser(rows[0]);
+  return {
+    id: saved.id, email: saved.email, name: saved.name, imageUrl: saved.imageUrl,
+    isAdmin: canUseAdministratorRole(saved), monthlyEmailEnabled: rows[0].monthly_email_enabled === true,
   };
 }
 
