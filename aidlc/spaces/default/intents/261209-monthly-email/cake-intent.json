@@ -21,7 +21,7 @@
   },
   "frozen": true,
   "createdAt": "2026-12-09T14:31:23.915Z",
-  "updatedAt": "2026-12-09T14:40:54.060Z",
+  "updatedAt": "2026-12-09T14:48:03.237Z",
   "events": [
     {
       "action": "CREATED",
@@ -68,6 +68,24 @@
     {
       "action": "FREEZE",
       "recordedAt": "2026-12-09T14:40:54.060Z",
+      "note": "最終レビュー・検証前にGit管理対象の記録を凍結した。検証結果・Ready・Operation結果はIssue/PR/Actionsに保存する。",
+      "planHash": "9e3d4765f5d2de2241e678ed3e41a57e0bad4707995b3fbb0c4bc2c256bca4da"
+    },
+    {
+      "action": "REOPEN",
+      "recordedAt": "2026-12-09T14:44:42.048Z",
+      "note": "# 別Agentレビューへの対応\n\n- 旧形式の使用停止カテゴリも既存画面では名前を表示できるため、メールのカテゴリmapも使用停止行を含めて取得する。実DB回帰を追加する。\n- 通知/プロフィールの保存応答でdataRevisionを進めると、同時に始まったworkspace切替のGETが破棄されworkspaceSwitchingが解除されない。本人設定の巻戻しを防ぎつつworkspace取得の採用/再取得と整合するよう修正し、応答順序の回帰テストを追加する。\n- 目的/範囲/受入条件は変更せず、承認済み要件を満たすための修正として扱う。新HEADで再レビュー・最終検証を行う。\n",
+      "planHash": "9e3d4765f5d2de2241e678ed3e41a57e0bad4707995b3fbb0c4bc2c256bca4da"
+    },
+    {
+      "action": "PROGRESS",
+      "recordedAt": "2026-12-09T14:48:02.964Z",
+      "note": "レビュー指摘2件への修正と自己レビューを完了した。\n- P2: 旧使用停止カテゴリも画面と同じカテゴリパス名を取得するよう変更し、全migrationを適用したPGliteで回帰を追加。実SQL9tests成功。\n- P2: 本人設定の確定世代をworkspaceのdataRevisionから分離し、古いGETの本人項目だけ維持しながらworkspace切替を完了する。通知/名前のPOSTと切替GETの応答順序、GET失敗、後発更新の採用を含む58tests成功。\n- 指摘は2件とも採用・修正済み。不採用0件。新しい完全SHAで再レビューを行い、全体最終検証へ進む。\n",
+      "planHash": "9e3d4765f5d2de2241e678ed3e41a57e0bad4707995b3fbb0c4bc2c256bca4da"
+    },
+    {
+      "action": "FREEZE",
+      "recordedAt": "2026-12-09T14:48:03.237Z",
       "note": "最終レビュー・検証前にGit管理対象の記録を凍結した。検証結果・Ready・Operation結果はIssue/PR/Actionsに保存する。",
       "planHash": "9e3d4765f5d2de2241e678ed3e41a57e0bad4707995b3fbb0c4bc2c256bca4da"
     }

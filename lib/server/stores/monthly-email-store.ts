@@ -70,7 +70,7 @@ export function createMonthlyEmailStore(connect: typeof db = db): MonthlyEmailSt
             FROM workspace_members m JOIN app_users u ON u.id = m.user_id WHERE m.workspace_id = w.id),
           'categories', (SELECT COALESCE(jsonb_agg(jsonb_build_object('id', c.id, 'name', c.name,
             'parentId', c.parent_id, 'sortOrder', c.sort_order)), '[]'::jsonb)
-            FROM categories c WHERE c.workspace_id = w.id AND c.archived_at IS NULL),
+            FROM categories c WHERE c.workspace_id = w.id),
           'transactions', (SELECT COALESCE(jsonb_agg(to_jsonb(t) || jsonb_build_object('actor_name', u.name)
             ORDER BY t.occurred_at, t.created_at, t.id), '[]'::jsonb)
             FROM transactions t JOIN app_users u ON u.id = t.actor_user_id WHERE t.workspace_id = w.id

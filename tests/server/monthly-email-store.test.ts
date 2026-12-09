@@ -156,6 +156,21 @@ test("月次メールstoreの実SQLは最新の配信権限・対象範囲・重
     try { assert.deepEqual(await store.report(active, now), result); } finally { await memory.exec("ROLLBACK"); }
   });
 
+  await t.test("旧形式の使用停止カテゴリも画面と同じパス名でメールへ渡す", async () => {
+    await clear();
+    const active = claim();
+    assert.equal(await store.claim(active, now, false), true);
+    await memory.query("UPDATE categories SET archived_at=now() WHERE workspace_id=$1", [sharedId]);
+    try {
+      const data = await store.report(active, now);
+      const shared = data?.report.workspaces.find(workspace => workspace.id === sharedId);
+      assert.equal(shared?.categoryLabels?.[categoryLeafId], "生活費 › 食費");
+      assert.ok(shared?.previousTransactions.some(item => item.categoryId === categoryLeafId));
+    } finally {
+      await memory.query("UPDATE categories SET archived_at=NULL WHERE workspace_id=$1", [sharedId]);
+    }
+  });
+
   await t.test("送信直前に脱退した家計を含むレポートはdispatchできず、再取得時には非所属家計を除く", async () => {
     await clear();
     const active = claim();
