@@ -194,3 +194,28 @@ Cake運用の記録。公式エンジンの承認receiptではない。日時は
 - 計画SHA-256：`9e3d4765f5d2de2241e678ed3e41a57e0bad4707995b3fbb0c4bc2c256bca4da`
 
 > 最終レビュー・検証前にGit管理対象の記録を凍結した。検証結果・Ready・Operation結果はIssue/PR/Actionsに保存する。
+
+## REOPEN
+
+- 記録日時：2026-12-09T14:54:49.761Z
+- 計画SHA-256：`9e3d4765f5d2de2241e678ed3e41a57e0bad4707995b3fbb0c4bc2c256bca4da`
+
+> 最終全体検証で既存Preview DB安全性テスト2件のmigration件数固定値27が、新規028/029追加と不一致になった。
+> - 実行対象一覧が空でないことと全migrationのidentity/履歴の同一Transaction検証を維持し、実DB検証の適用件数を現在のmigration一覧と照合する。
+> - 製品コード・要件・受入条件は不変。テスト修正後に新SHAで再レビュー・所定の全体検証を再実施する。
+
+## PROGRESS
+
+- 記録日時：2026-12-09T14:55:58.628Z
+- 計画SHA-256：`9e3d4765f5d2de2241e678ed3e41a57e0bad4707995b3fbb0c4bc2c256bca4da`
+
+> 最終全体検証で既存Preview DB安全性テスト2件のmigration件数固定値27が、新規028/029追加と不一致になった。
+> - 実行対象一覧が空でないことと全migrationのidentity/履歴の同一Transaction検証を維持し、実DB検証の適用件数を現在のmigration一覧と照合する。
+> - 製品コード・要件・受入条件は不変。テスト修正後に新SHAで再レビュー・所定の全体検証を再実施する。
+
+## FREEZE
+
+- 記録日時：2026-12-09T14:55:58.885Z
+- 計画SHA-256：`9e3d4765f5d2de2241e678ed3e41a57e0bad4707995b3fbb0c4bc2c256bca4da`
+
+> 最終レビュー・検証前にGit管理対象の記録を凍結した。検証結果・Ready・Operation結果はIssue/PR/Actionsに保存する。
